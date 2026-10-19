@@ -5,7 +5,7 @@ OUTDIR ?= build/$(TARGET)
 # Stack-writer targets need -DSLIDE_STACK_WRITER=1. Keep this list in sync
 # with any target whose target.h carries the `#error` guard.
 APP_TARGET_CFLAGS :=
-ifneq ($(filter f946b-F946BXXS7GZE5,$(TARGET)),)
+ifneq ($(filter f946b-F946BXXS7GZE5 f946b-F946BXXU7HZIJ,$(TARGET)),)
   APP_TARGET_CFLAGS := -DSLIDE_STACK_WRITER=1
 endif
 
@@ -36,7 +36,8 @@ PRELOAD_SRCS := \
   src/fops.c \
   src/pipe.c \
   src/root.c \
-  src/preload.c
+  src/preload.c \
+  src/futex_pi_v14.c
 
 APP_PRELOAD_SRCS := \
   src/main.c \
@@ -45,7 +46,8 @@ APP_PRELOAD_SRCS := \
   src/fops.c \
   src/pipe.c \
   src/root.c \
-  src/preload.c
+  src/preload.c \
+  src/futex_pi_v14.c
 
 COMMON_CFLAGS := \
   -O2 -g0 -Wall -Wextra -march=armv8-a+crc+crypto -mtune=cortex-a715 -flto=thin -ffunction-sections -fdata-sections -fomit-frame-pointer -fno-unwind-tables -fno-asynchronous-unwind-tables -fvisibility=hidden \

@@ -1,8 +1,11 @@
 @echo off
+rem Usage: build_f946b.bat [target-profile]   (default: f946b-F946BXXS7GZE5)
+set TARGET=%~1
+if "%TARGET%"=="" set TARGET=f946b-F946BXXS7GZE5
 set NDK=C:\Users\admin\AppData\Local\Android\Sdk\ndk\30.0.15729638
 set CC=%NDK%\toolchains\llvm\prebuilt\windows-x86_64\bin\aarch64-linux-android35-clang.cmd
-set OUTDIR=build\f946b-F946BXXS7GZE5
-set TH=-DTARGET_HEADER=\"targets/f946b-F946BXXS7GZE5/target.h\"
+set OUTDIR=build\%TARGET%
+set TH=-DTARGET_HEADER=\"targets/%TARGET%/target.h\"
 rem Native optimizations (O2 + thin LTO; pinning-test: codegen tuned for
 rem the Cortex-X3 prime, runtime resolver picks prime/perf placement)
 set OPT=-O2 -g0 -Wall -Wextra -march=armv8-a+crc+crypto -mtune=cortex-a715 -flto=thin -ffunction-sections -fdata-sections -fomit-frame-pointer -fno-unwind-tables -fno-asynchronous-unwind-tables -fvisibility=hidden -Wno-unused-parameter -Wno-sign-compare
