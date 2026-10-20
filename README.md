@@ -14,12 +14,15 @@ Use only on devices you own or are explicitly authorized to test.
 
 ## Current state
 
-- Latest payload release: **v1.2.16** (tag = release; releases ship the
+- Latest payload release: **v1.2.17** (tag = release; releases ship the
   committed, device-verified artifacts byte-for-byte — never CI rebuilds).
 - Reference device: **Galaxy Z Fold5 `SM-F946B` / `F946BXXS7GZE5`** —
   full auto-root pipeline verified end-to-end across 9+ consecutive boots
   (5 consecutive app-flow cycles, each: first-attempt exploit, KernelSU
   live, modules applied, zero kernel panics in `/proc/last_kmsg`).
+- HZIJ profile (`F946BXXU7HZIJ`, kernel 5.15.194, Android 17) added
+  2026-10-20: HZIJ-native KDP/KSU verified via DirtyFrag; the app's
+  CVE-2026-43499 auto-root e2e is the remaining gate.
 - KernelSU: **v3.3.0 LKM** (32601) with the Samsung KDP/RKP/DEFEX patch; the
   mainline manager (`me.weishu.kernelsu`) is crowned by a cert-hash patch
   inside the shipped `ksud` (see below).
@@ -141,9 +144,11 @@ the late-load mount-namespace caveat: `docs/stability-notes-f946b.md`.
 | Payload | Models | Kernel | Status |
 | --- | --- | --- | --- |
 | `f946b-F946BXXS7GZE5` | Z Fold5 | 5.15.189 | **Device-tested: full auto-root e2e** |
+| `f946b-F946BXXU7HZIJ` | Z Fold5 | 5.15.194 | KDP/KSU verified; app CVE e2e pending |
 
-This fork is Fold5-only: the live feed and the app build serve
-`f946b-F946BXXS7GZE5` and nothing else. Profiles for other SoCs were removed
+This fork is Fold5-only: the live feed and the app build serve the
+`f946b-F946BXXS7GZE5` / `F946BXXS7GZH2` 5.15.189 family and
+`f946b-F946BXXU7HZIJ` on 5.15.194. Profiles for other SoCs were removed
 on 2026-09-27 — they can never run in this fork's app, and keeping them
 shipped meant the feed, the `dist/` mirror and the KernelSU pairs drifted out
 of sync with each other. Their derivation records remain in the git history
@@ -165,6 +170,7 @@ binaries (with `SHA256SUMS`).
 
 ```sh
 make TARGET=f946b-F946BXXS7GZE5 ANDROID_NDK_HOME=/path/to/android-ndk API=35
+make TARGET=f946b-F946BXXU7HZIJ ANDROID_NDK_HOME=/path/to/android-ndk API=35
 ```
 
 Outputs under `build/<profile>/`: `cve-2026-43499` (shell preload),
@@ -181,10 +187,10 @@ generator: `tools/generate_target.py`; P0 fingerprint helper:
 
 ## CI / Release
 
-- `ci.yml` (every push): native build of the one maintained target,
-  target, feed schema-v3 validation (URLs pinned to this repo, sizes
-  present), KernelSU patch applicability check.
-- `release.yml` (tag push): builds the target as a **compile sanity gate
+- `ci.yml` (every push): native builds of the maintained Fold5 targets
+  (GZE5 5.15.189 and HZIJ 5.15.194), feed schema-v3 validation (URLs pinned
+  to this repo, sizes present), KernelSU patch applicability check.
+- `release.yml` (tag push): builds those targets as a **compile sanity gate
   only**, then publishes the **committed `artifacts/` binaries** plus the
   vendored KernelSU binaries, feed, and `SHA256SUMS`. Release assets are
   therefore byte-identical to what the live feed serves — CI rebuilds are

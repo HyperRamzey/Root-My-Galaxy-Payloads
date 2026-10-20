@@ -201,7 +201,7 @@ void resize_pipe_slots(int pipefd[2], size_t slots) {
 }
 
 void make_pipe_object(int pipefd[2]) {
-  SYSCHK(pipe(pipefd));
+  SYSCHK(pipe2(pipefd, O_CLOEXEC));
   resize_pipe_slots(pipefd, 2);
 }
 
@@ -637,7 +637,7 @@ uintptr_t prepare_pipe_buffer_page(void) {
   pipe_objects_ready = 1;
 
   int result_pipe[2];
-  SYSCHK(pipe(result_pipe));
+  SYSCHK(pipe2(result_pipe, O_CLOEXEC));
   pid_t child = SYSCHK(fork());
   if (child == 0) {
     SYSCHK(prctl(PR_SET_PDEATHSIG, SIGKILL));
@@ -2533,7 +2533,7 @@ static int pipe_walk_populate_markers(void) {
     if (pipe_fds_reclaim[i][0] <= 0 || pipe_fds_reclaim[i][1] <= 0) {
       /* alloc_pipe_object() only resizes an existing pipe (via fcntl F_SETPIPE_SZ);
        * it does not create one. The fds start at -1, so create the pipe first. */
-      if (pipe(pipe_fds_reclaim[i]) != 0) {
+      if (pipe2(pipe_fds_reclaim[i], O_CLOEXEC) != 0) {
         rmg_diag("WALK marker: pipe() failed at i=%zu errno=%d\n", i, errno);
         return 0;
       }
@@ -3508,7 +3508,7 @@ static int pipe_read_full(int fd, void *data, size_t size) {
 
 static int pipe_duplicate_bytes(
     int source_fd, int holder[2], size_t size, size_t slots) {
-  SYSCHK(pipe(holder));
+  SYSCHK(pipe2(holder, O_CLOEXEC));
   resize_pipe_slots(holder, slots);
   errno = 0;
   ssize_t duplicated = syscall(SYS_tee, source_fd, holder[1], size, 0);

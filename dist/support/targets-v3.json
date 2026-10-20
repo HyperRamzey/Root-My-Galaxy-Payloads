@@ -79,6 +79,33 @@
         "url": "https://raw.githubusercontent.com/HyperRamzey/Root-My-Galaxy-Payloads/main/artifacts/f946b-F946BXXS7GZH2/cve-2026-43499-root",
         "size": 45352
       }
+    },
+    {
+      "payloadId": "f946b-F946BXXU7HZIJ",
+      "displayName": "SM-F946B | F946BXXU7HZIJ | Kernel 5.15.194",
+      "models": [
+        "SM-F946B"
+      ],
+      "kernelVersions": [
+        "5.15.194"
+      ],
+      "firmwareVersions": [
+        "F946BXXU7HZIJ"
+      ],
+      "exploit": {
+        "url": "https://raw.githubusercontent.com/HyperRamzey/Root-My-Galaxy-Payloads/main/artifacts/f946b-F946BXXU7HZIJ/cve-2026-43499-app.so",
+        "size": 255560
+      },
+      "kernelsu": {
+        "url": "https://raw.githubusercontent.com/HyperRamzey/Root-My-Galaxy-Payloads/main/kernelsu/ksud-f946b-F946BXXU7HZIJ-kdp",
+        "size": 5401592
+      },
+      "slideSource": "tracefs",
+      "notes": "Generated from the recovered HZIJ vmlinux/BTF; build F946BXXU7HZIJ, kernel 5.15.194. HZIJ-native KSU KDP (vermagic abF946BXXU7HZIJ). 2026-10-20.",
+      "rootHelper": {
+        "url": "https://raw.githubusercontent.com/HyperRamzey/Root-My-Galaxy-Payloads/main/artifacts/f946b-F946BXXU7HZIJ/cve-2026-43499-root",
+        "size": 45352
+      }
     }
   ]
 }

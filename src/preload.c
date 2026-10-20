@@ -215,16 +215,30 @@ static long long buddy_high_order_free(void) {
   return total;
 }
 
+static time_t boot_quiet_gate_sec(void) {
+  /* The app's settle gate and this one are one decision: the app hands
+   * its chosen floor down so a deliberate early start does not then sit
+   * out the remainder of a compile-time window. Bounded above by the
+   * compiled default, so an environment can only shorten the wait. */
+  return (time_t)env_int("P0_MIN_BOOT_UPTIME_SEC",
+                         APP_MIN_BOOT_UPTIME_SEC, 0,
+                         APP_MIN_BOOT_UPTIME_SEC);
+}
+
 static void wait_for_boot_quiet_window(void) {
 #if defined(APP_PAYLOAD) && APP_PAYLOAD
   struct timespec uptime;
   SYSCHK(clock_gettime(CLOCK_BOOTTIME, &uptime));
-  if (uptime.tv_sec >= APP_MIN_BOOT_UPTIME_SEC) {
+  time_t gate_sec = boot_quiet_gate_sec();
+  if (uptime.tv_sec >= gate_sec) {
+    pr_info("boot allocator quiet window already met gate=%lld uptime=%lld\n",
+            (long long)gate_sec, (long long)uptime.tv_sec);
     return;
   }
-  time_t wait_sec = APP_MIN_BOOT_UPTIME_SEC - uptime.tv_sec;
-  pr_info("waiting for boot allocator quiet window seconds=%lld uptime=%lld\n",
-          (long long)wait_sec, (long long)uptime.tv_sec);
+  time_t wait_sec = gate_sec - uptime.tv_sec;
+  pr_info("waiting for boot allocator quiet window gate=%lld seconds=%lld "
+          "uptime=%lld\n",
+          (long long)gate_sec, (long long)wait_sec, (long long)uptime.tv_sec);
 
   /* Measured quietness: instead of blind-sleeping to the 120s constant,
    * watch the high-order buddy free counts settle. Three consecutive
@@ -235,15 +249,16 @@ static void wait_for_boot_quiet_window(void) {
    * can only ever wait LESS. */
   static const time_t QUIET_FLOOR_SEC = 60;
   static const int QUIET_STABLE_SAMPLES = 3;
+  time_t floor_sec = gate_sec < QUIET_FLOOR_SEC ? gate_sec : QUIET_FLOOR_SEC;
   long long prev = -1;
   int stable = 0;
   struct timespec now_ts;
   for (int poll = 0; poll < 45; ++poll) {
     clock_gettime(CLOCK_BOOTTIME, &now_ts);
-    if (now_ts.tv_sec >= APP_MIN_BOOT_UPTIME_SEC) {
-      return; /* cap reached — old behavior would have exited here */
+    if (now_ts.tv_sec >= gate_sec) {
+      return; /* cap reached - old behavior would have exited here */
     }
-    if (now_ts.tv_sec >= QUIET_FLOOR_SEC && stable >= QUIET_STABLE_SAMPLES) {
+    if (now_ts.tv_sec >= floor_sec && stable >= QUIET_STABLE_SAMPLES) {
       pr_info("boot allocator quiet (buddy stable) uptime=%lld\n",
               (long long)now_ts.tv_sec);
       return;
@@ -381,6 +396,27 @@ __attribute__((constructor)) static void load(void) {
 
   for (int attempt = 1; attempt <= max_attempts; attempt++) {
     int delay_usec = attempt_delay_usec(base_delay, attempt);
+#if defined(APP_PAYLOAD) && defined(SLIDE_P0_OFFSET_CANDIDATES)
+    /* v45-attempt-reset: a previous attempt left the shared writer flag
+     * set, which would make this attempt's fresh child skip the writer
+     * stage. Clear it; the boot-stamped marker still blocks a second
+     * writer run in the same boot. */
+    atomic_store(&app_p0_state->writer_started, 0);
+    /* Release pipe pages held by orphans of the previous attempt: leaked
+     * uid-2000 shells with >100 fds, and our own stale keepers (comm
+     * cve43499-*). They would otherwise hold p0 references across
+     * attempts and skew the next groom. */
+    (void)system("for p in /proc/[0-9]*; do "
+                 "  [ \"$p\" = \"/proc/$PPID\" ] && continue; "
+                 "  u=$(stat -c '%u' $p 2>/dev/null); "
+                 "  [ \"$u\" != \"2000\" ] && continue; "
+                 "  comm=$(cat $p/comm 2>/dev/null); "
+                 "  n=$(ls $p/fd 2>/dev/null | wc -l); "
+                 "  case \"$comm\" in cve43499*) "
+                 "    kill -9 $(basename $p) 2>/dev/null; continue;; esac; "
+                 "  [ \"$n\" -gt 100 ] && kill -9 $(basename $p) 2>/dev/null; "
+                 "done 2>/dev/null");
+#endif
     pid_t child = SYSCHK(fork());
     if (child == 0) {
       SYSCHK(prctl(PR_SET_PDEATHSIG, SIGKILL));
@@ -459,8 +495,14 @@ __attribute__((constructor)) static void load(void) {
     }
 
 #if defined(APP_PAYLOAD) && defined(SLIDE_P0_OFFSET_CANDIDATES)
-    if (atomic_load(&app_p0_state->writer_started)) {
-      pr_error("stack writer ran; refusing retry on this boot\n");
+    /* v44-retry-fix */
+    int __v44_exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    if (__v44_exit_code == 2) {
+      pr_info("attempt=%d lost pselect race; retrying\n", attempt);
+      /* fall through to the retry path (delay + next iteration) */
+    } else if (atomic_load(&app_p0_state->writer_started)) {
+      pr_error("stack writer ran; refusing retry on this boot "
+               "(exit=%d)\n", __v44_exit_code);
       break;
     }
 #endif

@@ -20,6 +20,7 @@ jobs:
       matrix:
         target:
           - f946b-F946BXXS7GZE5
+          - f946b-F946BXXU7HZIJ
     steps:
       - uses: actions/checkout@v4
 

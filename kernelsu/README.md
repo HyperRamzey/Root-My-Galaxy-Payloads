@@ -12,6 +12,8 @@ They are not interchangeable between KMIs.
 | `ksud-f946b-F946BXXS7GZE5-kdp` | Same exact Fold5 build | `android13-5.15` | Late-load binary embedding the Fold5 5.15 module (SVE-free, 5401520 bytes) |
 | `android13-5.15.189_kernelsu-f946b-F946BXXS7GZH2.ko` | `SM-F946B` `F946BXXS7GZH2` | `android13-5.15` | GZH2-native module (`vermagic ...-abF946BXXS7GZH2`); adds the ashmem llseek-clobber repair (`compat/samsung_ashmem.c`, folded into `patches/KernelSU-v3.3.1-samsung-kdp-rkp-defex-ashmem.patch`); cred `0x798` / `real_cred` `0x790` |
 | `ksud-f946b-F946BXXS7GZH2-kdp` | Same GZH2 build | `android13-5.15` | Late-load binary embedding the GZH2 module (SVE-free, 5401520 bytes) |
+| `android13-5.15.194_kernelsu-f946b-F946BXXU7HZIJ.ko` | `SM-F946B` `F946BXXU7HZIJ` | `android13-5.15` | HZIJ-native module (`vermagic ...-abF946BXXU7HZIJ`, 421824 bytes); exact One UI 9 / Android 17 Fold5 offline module |
+| `ksud-f946b-F946BXXU7HZIJ-kdp` | Same HZIJ build | `android13-5.15` | Late-load binary embedding the HZIJ module (SVE-free, 5401592 bytes); HZIJ KDP/KSU verified via DirtyFrag |
 
 **All other target pairs (S25U/A56/A36/E3Q/E2S/S921N/S921B/S916B/S9180/
 android12-5.10/android14-6.1-generic) were removed on 2026-08-29.** Every one

@@ -257,7 +257,7 @@ void do_pselect_fake_lock_route(void) {
       }
     }
     int pipefd[2];
-    SYSCHK(pipe(pipefd));
+    SYSCHK(pipe2(pipefd, O_CLOEXEC));
     int high_read = fcntl(pipefd[0], F_DUPFD, PSELECT_ROUTE_NFDS + 16);
     if (high_read < 0) {
       cfi_last_step = 31;
